@@ -1,0 +1,193 @@
+# ============================================================
+# .gitignore — Procurement Microservices Project
+# Covers: Node.js (Service A), Python (Service B), Docker,
+# secrets, IDEs, OS files, logs, and build artifacts.
+# ============================================================
+
+
+# ============================================================
+# Secrets & Environment Files  ⚠️ NEVER COMMIT
+# ============================================================
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*.crt
+secrets/
+credentials/
+
+
+# ============================================================
+# Node.js (Service A — Supplier Master Service)
+# ============================================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+.yarn/
+.pnp.*
+.node_repl_history
+*.tgz
+
+# Build output
+dist/
+build/
+out/
+.next/
+.nuxt/
+
+# Coverage
+coverage/
+*.lcov
+.nyc_output/
+
+
+# ============================================================
+# Python (Service B — Sourcing Event Service)
+# ============================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+venv/
+.venv/
+env/
+.env-venv/
+ENV/
+
+# Distribution / packaging
+*.egg-info/
+*.egg
+.eggs/
+develop-eggs/
+.installed.cfg
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Testing & coverage
+.pytest_cache/
+.tox/
+.coverage
+.coverage.*
+htmlcov/
+.cache/
+nosetests.xml
+coverage.xml
+*.cover
+
+# Type checking
+.mypy_cache/
+.dmypy.json
+.pyre/
+.pytype/
+
+# Jupyter
+.ipynb_checkpoints/
+
+
+# ============================================================
+# Docker
+# ============================================================
+# Local override files (developers may have their own)
+docker-compose.override.yml
+docker-compose.*.local.yml
+
+# Docker volumes (if mounted locally instead of named)
+docker-data/
+.docker/
+
+
+# ============================================================
+# Databases & Backups
+# ============================================================
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.bak
+*.backup
+
+
+# ============================================================
+# Logs
+# ============================================================
+logs/
+*.log
+*.log.*
+
+
+# ============================================================
+# IDEs & Editors
+# ============================================================
+# VS Code
+.vscode/
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/tasks.json
+
+# JetBrains (IntelliJ, PyCharm, WebStorm)
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim
+*.swp
+*.swo
+*~
+
+# Emacs
+\#*\#
+.\#*
+
+
+# ============================================================
+# OS-generated files
+# ============================================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+.directory
+.Trash-*
+
+
+# ============================================================
+# Temporary files
+# ============================================================
+tmp/
+temp/
+*.tmp
+*.temp
+.cache/
+
+
+# ============================================================
+# Misc
+# ============================================================
+# Local notes & scratch files
+notes.md
+scratch/
+TODO.local.md

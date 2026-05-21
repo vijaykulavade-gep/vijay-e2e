@@ -1,0 +1,151 @@
+# ============================================================
+# Shared Infrastructure Stack for Procurement Microservices
+# ============================================================
+# Services included:
+#   1. PostgreSQL          — Relational database
+#   2. CloudBeaver         — Web-based DBeaver (DB GUI)
+#   3. MongoDB             — Document database
+#   4. Mongo Express       — Web-based MongoDB GUI
+#   5. Jaeger (all-in-one) — Distributed tracing
+#
+# Usage:
+#   docker compose up -d
+#   docker compose down            (stops; keeps data volumes)
+#   docker compose down -v         (stops + removes volumes)
+# ============================================================
+
+services:
+
+  # ----------------------------------------------------------
+  # 1. PostgreSQL — Shared relational DB for microservices
+  # ----------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: shared-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "${POSTGRES_PORT}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - shared-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ----------------------------------------------------------
+  # 2. CloudBeaver — Web-based DB management UI
+  #    Access: http://localhost:8978
+  #    First-run: create admin user in the browser
+  # ----------------------------------------------------------
+  cloudbeaver:
+    image: dbeaver/cloudbeaver:latest
+    container_name: shared-cloudbeaver
+    restart: unless-stopped
+    ports:
+      - "${CLOUDBEAVER_PORT}:8978"
+    volumes:
+      - cloudbeaver_data:/opt/cloudbeaver/workspace
+    networks:
+      - shared-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # ----------------------------------------------------------
+  # 3. MongoDB — Shared document DB
+  # ----------------------------------------------------------
+  mongodb:
+    image: mongo:7
+    container_name: shared-mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
+    ports:
+      - "${MONGO_PORT}:27017"
+    volumes:
+      - mongo_data:/data/db
+      - mongo_config:/data/configdb
+    networks:
+      - shared-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ----------------------------------------------------------
+  # 4. Mongo Express — Web-based MongoDB GUI
+  #    Access: http://localhost:8081
+  # ----------------------------------------------------------
+  mongo-express:
+    image: mongo-express:latest
+    container_name: shared-mongo-express
+    restart: unless-stopped
+    environment:
+      ME_CONFIG_MONGODB_ADMINUSERNAME: ${MONGO_INITDB_ROOT_USERNAME}
+      ME_CONFIG_MONGODB_ADMINPASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
+      ME_CONFIG_MONGODB_SERVER: mongodb
+      ME_CONFIG_MONGODB_PORT: 27017
+      ME_CONFIG_BASICAUTH_USERNAME: ${MONGO_EXPRESS_USER}
+      ME_CONFIG_BASICAUTH_PASSWORD: ${MONGO_EXPRESS_PASSWORD}
+    ports:
+      - "${MONGO_EXPRESS_PORT}:8081"
+    networks:
+      - shared-net
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+  # ----------------------------------------------------------
+  # 5. Jaeger (all-in-one) — Distributed tracing
+  #    UI:        http://localhost:16686
+  #    OTLP gRPC: localhost:4317  (for service instrumentation)
+  #    OTLP HTTP: localhost:4318
+  # ----------------------------------------------------------
+  jaeger:
+    image: jaegertracing/all-in-one:1.57
+    container_name: shared-jaeger
+    restart: unless-stopped
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+      COLLECTOR_ZIPKIN_HOST_PORT: ":9411"
+    ports:
+      - "${JAEGER_UI_PORT}:16686"          # Jaeger UI
+      - "${JAEGER_OTLP_GRPC_PORT}:4317"    # OTLP gRPC receiver
+      - "${JAEGER_OTLP_HTTP_PORT}:4318"    # OTLP HTTP receiver
+      - "${JAEGER_COLLECTOR_HTTP_PORT}:14268" # Jaeger thrift HTTP
+      - "${JAEGER_AGENT_COMPACT_PORT}:6831/udp" # Compact thrift agent
+      - "${JAEGER_ZIPKIN_PORT}:9411"       # Zipkin compatible endpoint
+    networks:
+      - shared-net
+
+# ============================================================
+# Named Volumes — Data persists across container restarts
+# ============================================================
+volumes:
+  postgres_data:
+    name: shared_postgres_data
+  cloudbeaver_data:
+    name: shared_cloudbeaver_data
+  mongo_data:
+    name: shared_mongo_data
+  mongo_config:
+    name: shared_mongo_config
+
+# ============================================================
+# Shared Network — Microservices should join this network
+# to discover containers by service name (e.g., 'postgres',
+# 'mongodb', 'jaeger').
+# ============================================================
+networks:
+  shared-net:
+    name: shared-infra-net
+    driver: bridge
