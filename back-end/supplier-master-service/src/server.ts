@@ -1,16 +1,43 @@
-import express, { Application } from 'express';
+import 'dotenv/config';
+import { config } from './config/config';
+import { createApp } from './app';
+import { logger } from './utils/logger';
+import { closePool } from './database/connection';
 
-const app: Application = express();
-const PORT = process.env['PORT'] ?? 3000;
+const app = createApp();
 
-// Minimal health probe — full implementation in Phase 7
-app.get('/health/live', (_req, res) => {
-  res.json({ status: 'alive', timestamp: new Date().toISOString() });
+const server = app.listen(config.port, () => {
+  logger.info({ action: 'server_start', port: config.port, env: config.nodeEnv }, 'Server listening');
 });
 
-const server = app.listen(PORT, () => {
-  // eslint-disable-next-line no-console
-  console.log(`[supplier-master-service] listening on port ${PORT}`);
-});
+let shuttingDown = false;
 
-export { app, server };
+async function shutdown(signal: string): Promise<void> {
+  if (shuttingDown) return;
+  shuttingDown = true;
+
+  logger.info({ action: 'shutdown_start', signal }, 'Graceful shutdown initiated');
+
+  const forceExit = setTimeout(() => {
+    logger.error({ action: 'shutdown_timeout' }, 'Graceful shutdown timed out — forcing exit');
+    process.exit(1);
+  }, 30_000);
+  forceExit.unref();
+
+  server.close(async () => {
+    try {
+      await closePool();
+      logger.info({ action: 'shutdown_complete' }, 'Shutdown complete');
+    } catch (err) {
+      logger.error({ action: 'shutdown_error', err }, 'Error closing DB pool during shutdown');
+    } finally {
+      clearTimeout(forceExit);
+      process.exit(0);
+    }
+  });
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+
+export { app };

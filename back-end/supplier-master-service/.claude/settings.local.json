@@ -3,7 +3,11 @@
     "allow": [
       "Bash(npm install *)",
       "Bash(npx tsc *)",
-      "Bash(npm run *)"
+      "Bash(npm run *)",
+      "Bash(Test-Path \"c:\\\\demonstrations\\\\vijay-e2e\\\\back-end\\\\supplier-master-service\\\\src\\\\server.ts\")",
+      "Bash(ls /mnt/c/demonstrations/vijay-e2e/back-end/supplier-master-service/specs/)",
+      "Read(//mnt/c/demonstrations/vijay-e2e/back-end/supplier-master-service/**)",
+      "Bash(npm test *)"
     ]
   }
 }
